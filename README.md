@@ -1,4 +1,6 @@
 # BPI-R3MINI-OPENWRT-V21.02.3
+
+> **Historical reference only.** OpenWrt 21.02 is end of life and no longer receives upstream security fixes. Do not deploy as a secure production router; migrate to a supported release. See [SECURITY.md](SECURITY.md).
 BPI-R3MINI-OPENWRT-V21.02.3
 
 ![OpenWrt logo](include/logo.png)

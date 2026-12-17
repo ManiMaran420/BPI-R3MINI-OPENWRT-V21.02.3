@@ -5,6 +5,7 @@
 -- By Mattraks
 ------------------------------------------------
 require "luci.sys"
+require "luci.util"
 require "luci.model.uci"
 local icount = 0
 local args = arg[1]
@@ -101,7 +102,17 @@ end
 
 local function update(url, file, type, file2)
 	local Num = 1
-	local refresh_cmd = "wget --no-check-certificate -q -O /tmp/ssr-update." .. type .. " " .. url
+	if type ~= "gfw_data" and type ~= "ad_data" and type ~= "ip_data" and type ~= "nfip_data" then
+        log(-1)
+        return
+    end
+    if _G.type(url) ~= "string" or not url:match("^https://") or url:find("[%c%s]") then
+        log(-1)
+        return
+    end
+    local refresh_cmd = "curl --fail --silent --location --proto '=https' --proto-redir '=https' " ..
+        "--connect-timeout 15 --max-time 120 --max-filesize 10485760 -o " ..
+        luci.util.shellquote("/tmp/ssr-update." .. type) .. " -- " .. luci.util.shellquote(url)
 	local sret = luci.sys.call(refresh_cmd)
 	if sret == 0 then
 		if type == "gfw_data" then
