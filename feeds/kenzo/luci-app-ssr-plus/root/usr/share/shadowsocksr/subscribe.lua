@@ -439,8 +439,18 @@ local function processData(szType, content)
 end
 -- wget
 local function wget(url)
-	local stdout = luci.sys.exec('wget -q --user-agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/44.0.2403.157 Safari/537.36" --no-check-certificate -O- "' .. url .. '"')
-	return trim(stdout)
+    -- Accept only HTTPS; quote the entire URL as one shell argument and
+    -- do not accept partial content from a failed transfer.
+    if type(url) ~= "string" or not url:match("^https://") or url:find("[%c%s]") then
+        return ""
+    end
+    local quoted = luci.util.shellquote(url)
+    local command = 'umask 077; tmp=$(mktemp /tmp/ssr-subscribe.XXXXXX) || exit 1; ' ..
+        [[trap 'rm -f "$tmp"' EXIT; ]] ..
+        'if curl --fail --silent --location --proto "=https" --proto-redir "=https" ' ..
+        '--connect-timeout 15 --max-time 120 --max-filesize 10485760 -o "$tmp" -- ' ..
+        quoted .. '; then cat "$tmp"; fi'
+    return trim(luci.sys.exec(command))
 end
 
 local function check_filer(result)
@@ -561,7 +571,7 @@ local execute = function()
 				end
 				log('成功解析节点数量: ' .. #nodes)
 			else
-				log(url .. ': 获取内容为空')
+				log('Subscription download failed or contained no data')
 			end
 		end
 	end
